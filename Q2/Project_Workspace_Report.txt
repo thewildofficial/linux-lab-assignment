@@ -1,0 +1,90 @@
+============================================================
+  SECURE PROJECT WORKSPACE SETUP REPORT
+  Question 2 – Project Workspace Configuration
+============================================================
+
+1. DIRECTORY STRUCTURE CREATED
+-------------------------------
+Command: mkdir -p project/{docs,src,config,backup}
+
+Structure:
+project/
+├── backup/          — Backup files (restricted access)
+├── config/          — Configuration files (sensitive)
+├── docs/            — Documentation (readable by group)
+└── src/             — Source code (executable scripts)
+
+Files created:
+- docs/readme.md
+- src/main.sh (executable)
+- config/settings.yaml
+- backup/data_backup.tar.gz
+
+2. UMASK VALUE
+----------------
+Command: umask
+Output: 0022
+
+Observation: The default umask is 0022, which means:
+- New files get permissions 644 (rw-r--r--)
+- New directories get permissions 755 (rwxr-xr-x)
+This is the standard default for most Linux systems.
+
+3. FILE PERMISSIONS BEFORE AND AFTER MODIFICATION
+---------------------------------------------------
+BEFORE MODIFICATION (default umask 0022):
+- config/settings.yaml:  -rw-r--r--  (644) — world-readable
+- docs/:                drwxr-xr-x  (755) — world-readable
+- backup/:              drwxr-xr-x  (755) — world-readable
+
+AFTER MODIFICATION:
+- config/settings.yaml:  -rw-------  (600) — owner-only read/write
+  Command: chmod 600 config/settings.yaml
+  Reason: Configuration files contain sensitive data (DB credentials)
+
+- backup/:              drwx------  (700) — owner-only access
+  Command: chmod 700 backup
+  Reason: Backup data should not be accessible to unauthorized users
+
+- docs/:                drwxr-x---  (750) — owner+group read/execute
+  Command: chmod 750 docs
+  Reason: Documentation should be readable by group members
+
+4. OWNERSHIP DETAILS
+----------------------
+All files and directories are owned by:
+- User: root (UID 0)
+- Group: root (GID 0)
+
+Command: stat config/settings.yaml
+Output confirms: Uid: (0/root) Gid: (0/root)
+
+5. EXPLANATION OF HOW PERMISSIONS PROTECT PROJECT DATA
+---------------------------------------------------------
+Linux file permissions use a three-tier model:
+- Owner (u): The user who created the file
+- Group (g): Users in the same group
+- Others (o): Everyone else
+
+Each tier has three permissions:
+- Read (r=4): View file contents / list directory
+- Write (w=2): Modify file / create/delete files in directory
+- Execute (x=1): Run as program / enter directory
+
+By setting restrictive permissions:
+- config/settings.yaml (600): Only the owner can read or modify
+  configuration. This prevents credential leakage if someone gains
+  read access to the filesystem.
+- backup/ (700): Only the owner can access backup data. This
+  protects sensitive historical data from unauthorized access.
+- docs/ (750): Group members can read documentation, but others
+  cannot. This enables team collaboration while keeping docs
+  internal.
+
+The principle of least privilege is applied: each resource gets
+only the permissions necessary for its intended use, minimizing
+the attack surface.
+
+============================================================
+  END OF REPORT
+============================================================

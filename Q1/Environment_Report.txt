@@ -1,0 +1,78 @@
+============================================================
+  LINUX ENVIRONMENT VERIFICATION REPORT
+  Question 1 – Linux Support Engineer Onboarding
+============================================================
+
+1. USERNAME AND GROUPS
+------------------------
+Command: whoami
+Output: root
+
+Command: id
+Output: uid=0(root) gid=0(root) groups=0(root)
+
+Command: groups
+Output: root
+
+Observation: The current user is 'root' with UID 0 and GID 0.
+The root user belongs to the 'root' group. This is the superuser
+account with unrestricted system access.
+
+2. CURRENT SHELL
+------------------
+Command: echo $SHELL
+Output: /bin/bash
+
+Observation: The default shell is Bash (/bin/bash). Bash is the
+most widely used Linux shell and provides scripting capabilities,
+command history, and job control features.
+
+3. CURRENT WORKING DIRECTORY
+-----------------------------
+Command: pwd
+Output: /root
+
+Observation: The current working directory is /root, which is the
+home directory for the root user. This is where user-specific
+configuration files and personal data are stored.
+
+4. FILES AND DIRECTORIES IN WORKSPACE
+---------------------------------------
+Command: ls -la
+Output: (see screenshot for full listing)
+
+Key items observed:
+- .bashrc, .profile — shell configuration files
+- .ssh/ — SSH key directory
+- .hermes/ — Hermes agent configuration
+- second-second-brain/ — personal knowledge vault
+- epistemic-steering/ — research project directory
+- Desktop/, Documents/, Downloads/, Music/, Pictures/,
+  Public/, Templates/, Videos/ — standard user directories
+- venvs/ — Python virtual environments
+
+Observation: The workspace contains standard Linux user directories,
+configuration files, and project-specific folders. Hidden files
+(starting with .) store user preferences and application data.
+
+5. NETWORK CONNECTIVITY
+-------------------------
+Command: ping -c 4 8.8.8.8
+Output:
+PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.
+64 bytes from 8.8.8.8: icmp_seq=1 ttl=116 time=9.08 ms
+64 bytes from 8.8.8.8: icmp_seq=2 ttl=116 time=3.74 ms
+64 bytes from 8.8.8.8: icmp_seq=3 ttl=116 time=3.67 ms
+64 bytes from 8.8.8.8: icmp_seq=4 ttl=116 time=3.67 ms
+
+--- 8.8.8.8 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss
+rtt min/avg/max/mdev = 3.624/5.027/9.080/2.339 ms
+
+Observation: Network connectivity is verified. All 4 packets were
+successfully sent and received with 0% packet loss. Average round-trip
+time is ~5 ms, indicating a healthy network connection to the internet.
+
+============================================================
+  END OF REPORT
+============================================================

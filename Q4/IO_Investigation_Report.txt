@@ -1,0 +1,122 @@
+============================================================
+  FILE ACCESS AND I/O INVESTIGATION REPORT
+  Question 4 – Application Logging Issue Investigation
+============================================================
+
+1. OPEN FILES IDENTIFIED
+--------------------------
+Command: lsof | head -30
+
+Observation: The lsof (List Open Files) command reveals all files
+currently open by running processes. Key observations:
+- systemd (PID 1) has the root directory (/) as its cwd
+- Standard file descriptors (0=stdin, 1=stdout, 2=stderr) for
+  systemd are connected to /dev/null
+- Various shared libraries (.so files) are mapped into memory
+  for each process
+- Special files like /dev/kmsg (kernel messages) are opened
+  for logging
+
+Command: lsof -u root | head -20
+Observation: Filtering by user 'root' shows all open files
+owned by root processes. This is useful for debugging which
+processes hold file handles.
+
+2. FILE DESCRIPTOR OBSERVATIONS
+---------------------------------
+Command: ls -la /proc/$$/fd/
+
+Output:
+lrwx------ 0 -> /dev/null
+l-wx------ 1 -> pipe:[7066148]
+l-wx------ 2 -> pipe:[7066148]
+
+Observation: File descriptors (FDs) are integer handles that
+the kernel uses to track open files:
+- FD 0 (stdin): Connected to /dev/null (no input)
+- FD 1 (stdout): Connected to a pipe (output redirection)
+- FD 2 (stderr): Connected to the same pipe
+
+Each process has its own FD table. The kernel translates FD
+numbers to actual file objects through this table. When a file
+is closed, the FD is freed for reuse.
+
+3. OUTPUT REDIRECTION AND ERROR REDIRECTION RESULTS
+------------------------------------------------------
+Command: echo "Standard output" > stdout.txt 2> stderr.txt
+Result: stdout.txt contains "Standard output", stderr.txt is empty
+
+Command: ls nonexistent_file 2> error.log
+Result: error.log contains "ls: cannot access 'nonexistent_file':
+No such file or directory"
+
+Command: ls nonexistent 1>/dev/null 2>error_only.log
+Result: error_only.log captures the error message. stdout is
+discarded to /dev/null.
+
+Command: ls /root 1> combined.log 2>&1
+Result: combined.log captures both stdout and stderr by
+redirecting stderr (FD 2) to wherever stdout (FD 1) is going.
+
+Redirection operators summary:
+- >  : Redirect stdout (overwrite)
+- >> : Redirect stdout (append)
+- 2> : Redirect stderr
+- 2>&1 : Redirect stderr to same destination as stdout
+- &> : Redirect both stdout and stderr (bash shorthand)
+- 1>/dev/null : Discard stdout
+
+4. RESOURCE LIMITS OBSERVED
+-----------------------------
+Command: ulimit -a
+
+Key limits:
+- open files (-n): 1024 (max file descriptors per process)
+- file size (-f): unlimited
+- max user processes (-u): 12120
+- stack size (-s): 8192 KB
+- data seg size (-d): unlimited
+- core file size (-c): 0 (core dumps disabled)
+
+Observation: The 1024 open files limit is the default soft limit.
+If an application opens too many files (e.g., a logging system
+that doesn't close file handles), it will hit this limit and
+fail with "Too many open files" error. This is a common cause
+of logging issues in production.
+
+5. HOW LINUX MANAGES FILE I/O
+-------------------------------
+Linux uses a three-layer model for file I/O:
+
+1. File Descriptor Table (per process):
+   - Each process has its own table mapping FD numbers to open
+     file descriptions
+   - FDs 0, 1, 2 are reserved for stdin, stdout, stderr
+   - New FDs are assigned the lowest available number
+
+2. Open File Description (system-wide):
+   - Each open file has a system-wide description containing:
+     - Current file offset (position for read/write)
+     - Access mode (read/write/append)
+     - Status flags
+   - Multiple FDs (from same or different processes) can share
+     the same file description (e.g., after fork())
+
+3. Inode (filesystem-level):
+   - The actual data on disk
+   - Metadata: permissions, ownership, timestamps, link count
+   - Multiple file descriptions can point to the same inode
+
+Redirection works by manipulating the FD table:
+- ">" replaces the FD 1 entry to point to a new file
+- "2>&1" makes FD 2 point to the same file as FD 1
+- Pipes create a kernel buffer with two FDs: write end and read end
+
+This layered design enables:
+- Efficient file sharing between processes
+- Atomic operations on file offsets
+- Clean separation between process-level and system-level state
+
+============================================================
+  END OF REPORT
+============================================================

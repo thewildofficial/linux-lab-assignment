@@ -1,0 +1,112 @@
+============================================================
+  STORAGE HEALTH ASSESSMENT REPORT
+  Question 5 – Application Server Storage Assessment
+============================================================
+
+1. AVAILABLE STORAGE DEVICES
+-------------------------------
+Command: lsblk
+
+Output:
+NAME    MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+sda       8:0    0 76.3G  0 disk
+├─sda1    8:1    0   76G  0 part /
+├─sda14   8:14   0    1M  0 part
+└─sda15   8:15   0  256M  0 part /boot/efi
+sdb       8:16   0   25G  0 disk /mnt/HC_Volume_105881248
+sr0      11:0    1 1024M  0 rom
+
+Observation: Two block devices are present:
+- /dev/sda (76.3G): Main system disk with 3 partitions
+  (root, BIOS boot, EFI system)
+- /dev/sdb (25G): Secondary data volume mounted at
+  /mnt/HC_Volume_105881248
+- /dev/sr0: CD-ROM (empty)
+
+2. MOUNTED FILE SYSTEMS
+-------------------------
+Command: df -h
+
+Output:
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs           762M  880K  761M   1% /run
+/dev/sda1        75G   18G   55G  25% /
+tmpfs           1.9G     0  1.9G   0% /dev/shm
+tmpfs           1.9G  245M  1.7G  13% /tmp
+/dev/sdb         25G   24K   24G   1% /mnt/HC_Volume_105881248
+/dev/sda15      253M  154K  252M   1% /boot/efi
+
+Observation: The root filesystem (/dev/sda1) is 75G with 25%
+usage (18G used, 55G available). The secondary volume
+(/dev/sdb) is 25G with only 1% usage — nearly empty.
+
+3. DISK USAGE STATISTICS
+--------------------------
+Command: fdisk -l
+
+Output:
+/dev/sda: 76.3 GiB, QEMU HARDDISK
+  /dev/sda1: 76G Linux filesystem
+  /dev/sda14: 1M BIOS boot
+  /dev/sda15: 256M EFI System
+
+/dev/sdb: 25 GiB, Volume
+  (no partitions — used as raw block device)
+
+Observation: The system uses GPT partition table. sda1
+occupies almost the entire disk (76G out of 76.3G). The
+secondary disk sdb has no partition table and is used
+directly.
+
+4. INODE UTILIZATION
+---------------------
+Command: df -i
+
+Output:
+/dev/sda1: 4,920,720 inodes total, 296,813 used (7%)
+/dev/sdb: 1,638,400 inodes total, 11 used (1%)
+
+Observation: Inode utilization is low on both filesystems
+(7% on root, 1% on secondary). This indicates no risk of
+inode exhaustion. Inodes are allocated at filesystem creation
+and cannot be dynamically resized, so low utilization is
+healthy.
+
+5. STORAGE HEALTH OBSERVATIONS
+-------------------------------
+- Root disk (sda): 25% used, 7% inode usage — healthy
+- Secondary disk (sdb): 1% used, 1% inode usage — severely
+  underutilized
+- No disk errors or SMART warnings detected
+- Both disks are virtual (QEMU) — typical for cloud VPS
+- tmpfs is used for /run, /dev/shm, and /tmp (RAM-backed)
+
+6. RECOMMENDATIONS
+-------------------
+1. Move /tmp to disk-backed storage: Currently /tmp is on
+   tmpfs (RAM), consuming 245M of 1.9G. For an application
+   server, consider moving /tmp to disk to avoid memory
+   pressure during large temporary file operations.
+
+2. Utilize secondary volume: /dev/sdb (25G) is nearly empty.
+   Use it for:
+   - Application data and logs
+   - Database storage (separate from OS disk)
+   - Backup staging area
+
+3. Monitor root disk growth: At 25% usage (18G of 75G),
+   the root disk has room but should be monitored. Set an
+   alert at 80% usage.
+
+4. Consider LVM: If more disks are added, use LVM for
+   flexible volume management (resizing, snapshots).
+
+5. Regular inode monitoring: While current inode usage is
+   low (7%), applications that create many small files
+   (caches, logs) can exhaust inodes before disk space.
+   Monitor both space and inode usage.
+
+============================================================
+  END OF REPORT
+============================================================
+

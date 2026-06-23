@@ -1,0 +1,93 @@
+============================================================
+  FILE SYSTEM AND LINK ANALYSIS REPORT
+  Question 3 – Hard Link vs Symbolic Link Investigation
+============================================================
+
+1. EXPERIMENT SETUP
+--------------------
+Created an original file and two types of links:
+
+Command: echo "This is the original file for link analysis experiment." > original.txt
+Command: ln original.txt hardlink.txt
+Command: ln -s original.txt symlink.txt
+
+2. INODE NUMBERS OF ALL FILES
+-------------------------------
+Command: ls -lai
+
+Output:
+294530 -rw-r--r-- 2 root root 56 Jun 23 11:09 hardlink.txt
+294530 -rw-r--r-- 2 root root 56 Jun 23 11:09 original.txt
+294531 lrwxrwxrwx 1 root root 12 Jun 23 11:09 symlink.txt -> original.txt
+
+Observation:
+- original.txt and hardlink.txt share the SAME inode: 294530
+- symlink.txt has a DIFFERENT inode: 294531
+- The link count for original.txt is 2 (two directory entries point to
+  the same inode)
+
+3. METADATA COMPARISON (stat output)
+--------------------------------------
+original.txt:
+  Inode: 294530  Links: 2  Size: 56 bytes  Type: regular file
+
+hardlink.txt:
+  Inode: 294530  Links: 2  Size: 56 bytes  Type: regular file
+
+symlink.txt:
+  Inode: 294531  Links: 1  Size: 12 bytes  Type: symbolic link
+  (size 12 = length of the path "original.txt")
+
+4. COMPARISON: HARD LINK vs SYMBOLIC LINK
+-------------------------------------------
+| Feature              | Hard Link                    | Symbolic Link (Soft Link) |
+|----------------------|------------------------------|---------------------------|
+| Inode                | Same as original (294530)    | Different (294531)        |
+| Data                 | Same data on disk            | Stores path string only   |
+| Size                 | Same as original (56 bytes)  | Path length (12 bytes)    |
+| Cross-filesystem     | No (same filesystem only)    | Yes                       |
+| Directory links      | No (cannot link directories) | Yes                       |
+| Link count on orig   | Incremented to 2             | Stays at 1                |
+| Survives orig delete | Yes                          | No (dangling)              |
+
+5. EFFECT OF DELETING THE ORIGINAL FILE
+-----------------------------------------
+Command: rm original.txt
+
+Before deletion:
+- All three files were readable and contained the same content
+
+After deletion:
+- hardlink.txt: STILL WORKS — outputs "This is the original file..."
+- symlink.txt: BROKEN — "No such file or directory"
+
+Explanation:
+- The hard link points to the inode (data), not the filename.
+  Deleting original.txt removes one directory entry, but the data
+  remains accessible through hardlink.txt because the inode's link
+  count dropped from 2 to 1 (not 0).
+- The symbolic link points to the filename "original.txt", not the
+  data. When the filename is deleted, the symlink becomes a dangling
+  reference.
+
+6. CONCLUSIONS
+---------------
+1. A hard link is essentially an additional directory entry pointing
+   to the same inode. The file's data is only truly deleted when ALL
+   hard links are removed (link count reaches 0).
+
+2. A symbolic link is a special file that stores a path string. It
+   is resolved at access time, making it fragile if the target is
+   moved or deleted.
+
+3. Hard links are indistinguishable from the "original" — there is
+   no concept of "original" vs "link" at the filesystem level. Both
+   are equally valid directory entries to the same data.
+
+4. Symbolic links are useful for cross-filesystem references and
+   directory links, but they introduce a single point of failure
+   (the target path must exist).
+
+============================================================
+  END OF REPORT
+============================================================
